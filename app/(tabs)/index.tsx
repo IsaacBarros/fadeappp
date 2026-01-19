@@ -1,98 +1,191 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { establishmentService } from '@/api';
+import { EstablishmentCard } from '@/componets/EstablishmentCard';
+import { ImageViewer } from '@/componets/ImageViewer';
+import { SearchBar } from '@/componets/SearchBar';
+import { BorderRadius, Spacing, Typography } from '@/constants/theme';
+import { useProfile } from '@/contexts/ProfileContext';
+import { useTheme } from '@/hooks/useTheme';
+import { useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+const PlaceholderImage = require('@/assets/images/barbearia.jpg');
 
-export default function HomeScreen() {
+export default function Index() {
+  const router = useRouter();
+  const { profile } = useProfile();
+  const { colors } = useTheme();
+  const [searchQuery, setSearchQuery] = useState('');
+  const scrollViewRef = useRef<ScrollView>(null);
+  const listRef = useRef<View>(null);
+
+  // Buscar estabelecimentos da API
+  const allEstablishments = establishmentService.getAllEstablishments();
+  const filteredEstablishments = searchQuery
+    ? establishmentService.searchEstablishments(searchQuery)
+    : allEstablishments;
+
+  const showSearchResults = searchQuery.trim().length > 0;
+
+  useEffect(() => {
+    if (searchQuery && filteredEstablishments.length > 0) {
+      // Scroll removido - agora aparece direto abaixo do buscador
+    }
+  }, [searchQuery, filteredEstablishments.length]);
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <ScrollView ref={scrollViewRef} style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+        {/* Header com nome e avatar */}
+        <View style={styles.headerContainer}>
+          <View>
+            <Text style={[styles.welcomeText, { color: colors.textSecondary }]}>
+              Se apronchegue!
+            </Text>
+            <Text style={[styles.userName, { color: colors.textPrimary }]}>
+              {profile?.name || 'Usuário'}
+            </Text>
+          </View>
+          <TouchableOpacity 
+            style={styles.avatarButton}
+            onPress={() => router.push('/profile' as any)}
+          >
+            {profile?.photoUri ? (
+              <Image source={{ uri: profile.photoUri }} style={styles.avatarSmall} />
+            ) : (
+              <View style={[styles.avatarSmall, { backgroundColor: colors.secondary }]}>
+                <Text style={[styles.avatarSmallText, { color: colors.textPrimary }]}>
+                  {profile?.name?.charAt(0).toUpperCase() || 'U'}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+      
+
+        <View style={[styles.searchWrapper, { backgroundColor: colors.background }]}>
+          <SearchBar
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Catar descontos, barbearias..."
+          />
+          
+          {/* Resultados da busca aparecem como dropdown */}
+          {showSearchResults && (
+            <View style={[styles.searchResults, { backgroundColor: colors.surface }]}>
+              {filteredEstablishments.length > 0 ? (
+                filteredEstablishments.map((establishment) => (
+                  <EstablishmentCard
+                    key={establishment.id}
+                    id={establishment.id}
+                    name={establishment.name}
+                    address={establishment.address}
+                    initial={establishment.initial}
+                  />
+                ))
+              ) : (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyText}>Nenhum resultado encontrado</Text>
+                </View>
+              )}
+            </View>
+          )}
+        </View>
+
+        <View style={styles.container}>
+          <ImageViewer imgSource={PlaceholderImage} />
+        </View>
+
+        <View style={styles.header} ref={listRef}>
+          <Text style={[styles.welcomeText, { color: colors.textPrimary }]}>Pertin de ti</Text>
+        </View>
+
+        {!showSearchResults && allEstablishments.map((establishment) => (
+          <EstablishmentCard
+            key={establishment.id}
+            id={establishment.id}
+            name={establishment.name}
+            address={establishment.address}
+            initial={establishment.initial}
+          />
+        ))}
+          
+      
+
+
+
+      </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  safeArea: {
+    flex: 1,
+    paddingHorizontal: Spacing.lg,
+  },
+  container: {
+    flex: 1,
+  },
+  headerContainer: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    paddingTop: Spacing.md,
+    marginBottom: Spacing.lg,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  avatarButton: {
+    padding: Spacing.xs,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  avatarSmall: {
+    width: 48,
+    height: 48,
+    borderRadius: BorderRadius.round,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarSmallText: {
+    ...Typography.h3,
+  },
+  welcomeText: {
+    ...Typography.caption,
+    marginBottom: Spacing.xs,
+  },
+  userName: {
+    ...Typography.h2,
+  },
+  searchWrapper: {
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.md,
+    position: 'relative',
+    zIndex: 10,
+  },
+  searchResults: {
+    marginTop: Spacing.sm,
+    borderRadius: BorderRadius.md,
+    padding: Spacing.sm,
+    maxHeight: 400,
+  },
+  content: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  text: {
+  },
+  header: {
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.lg,
+    paddingBottom: Spacing.lg,
+  },
+  emptyState: {
+    padding: Spacing.xl,
+    alignItems: 'center',
+  },
+  emptyText: {
+    ...Typography.body,
   },
 });

@@ -7,7 +7,6 @@ node_modules/
 .expo/
 dist/
 web-build/
-expo-env.d.ts
 
 # Native
 .kotlin/
@@ -30,14 +29,36 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
+# Environment variables & sensitive data
+.env
 .env*.local
+*.env
+google-services.json
+GoogleService-Info.plist
 
-# typescript
+# Firebase & API Keys
+firebase-config.ts
+**/firebaseConfig.ts
+api-keys.ts
+
+# TypeScript
 *.tsbuildinfo
 
+# Build artifacts
 app-example
 
-# generated native folders
+# Android build outputs
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/app/release/
+*.apk
+*.aab
+
+# iOS (if needed in future)
 /ios
-/android
+ios/Pods/
+ios/build/
+*.xcworkspace
+*.xcuserdata

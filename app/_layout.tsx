@@ -1,24 +1,23 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { AccessibilityProvider } from '@/contexts/AccessibilityContext';
+import { ProfileProvider } from '@/contexts/ProfileContext';
 import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
-
-import { useColorScheme } from '@/hooks/use-color-scheme';
-
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <AccessibilityProvider>
+      <ProfileProvider>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="ai-haircut/try-on" />
+          <Stack.Screen name="booking/customer-form" />
+          <Stack.Screen name="booking/select-barber" />
+          <Stack.Screen name="booking/select-datetime" />
+          <Stack.Screen name="booking/select-professional" />
+          <Stack.Screen name="booking/services" />
+          <Stack.Screen name="establishment/[id]" />
+          <Stack.Screen name="profile/index" />
+        </Stack>
+      </ProfileProvider>
+    </AccessibilityProvider>
   );
 }
